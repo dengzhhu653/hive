@@ -29,11 +29,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.tuple.Pair;
 import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.hive.common.DatabaseName;
 import org.apache.hadoop.hive.common.StatsSetupConst;
@@ -71,7 +69,6 @@ import org.apache.thrift.TException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import static org.apache.hadoop.hive.metastore.ExceptionHandler.handleException;
 import static org.apache.hadoop.hive.metastore.ExceptionHandler.newMetaException;
 import static org.apache.hadoop.hive.metastore.conf.MetastoreConf.ConfVars.HIVE_IN_TEST;
 import static org.apache.hadoop.hive.metastore.utils.MetaStoreUtils.CAT_NAME;
@@ -507,7 +504,7 @@ public class GetTableHandler<R, T> extends
 
   public static class GetTableReq<Req> extends TAbstractBase {
     private final Req request;
-    private boolean rawTable;
+    public boolean rawTable;
     public GetTableReq(Req req) {
       this.request = req;
     }
@@ -577,57 +574,18 @@ public class GetTableHandler<R, T> extends
 
   }
 
-  public static <T, R> List<T> getTables(Runnable preHook,
-      IHMSHandler handler, R req,
-      Consumer<Pair<List<T>, Exception>> postHook) throws TException {
-    if (preHook != null) {
-      preHook.run();
-    }
-    List<T> tables = null;
-    Exception ex = null;
-    try {
-      GetTableReq<R> internalRequest = new GetTableReq<>(req);
-      GetTableHandler<GetTableRequest, T> getTablesHandler =
-          AbstractRequestHandler.offer(handler, internalRequest);
-      tables = getTablesHandler.getResult().result();
-      return tables;
-    } catch (Exception e) {
-      ex = e;
-      throw handleException(e).defaultTException();
-    } finally {
-      if (postHook != null) {
-        Pair<List<T>, Exception> result = Pair.of(tables, ex);
-        postHook.accept(result);
-      }
-    }
+  public static <T, R> List<T> getTables(IHMSHandler handler, R req) throws TException, IOException {
+    GetTableReq<R> internalRequest = new GetTableReq<>(req);
+    GetTableHandler<GetTableRequest, T> getTablesHandler =
+        AbstractRequestHandler.offer(handler, internalRequest);
+    return getTablesHandler.getResult().result();
   }
 
-  public static Table getTable(Runnable preHook,
-      IHMSHandler handler, GetTableRequest request, boolean rawTable,
-      Consumer<Pair<Table, Exception>> postHook)
-      throws NoSuchObjectException, MetaException {
-    if (preHook != null) {
-      preHook.run();
-    }
-    Table t = null;
-    Exception ex = null;
-    try {
-      GetTableReq<GetTableRequest> internalRequest = new GetTableReq<>(request);
-      internalRequest.rawTable = rawTable;
-      GetTableHandler<GetTableRequest, Table> getTableHandler =
-          AbstractRequestHandler.offer(handler, internalRequest);
-      List<Table> tables = getTableHandler.getResult().result();
-      t = tables.getFirst();
-      return t;
-    } catch (Exception e) {
-      ex = e;
-      throw handleException(e).throwIfInstance(NoSuchObjectException.class, MetaException.class)
-          .defaultMetaException();
-    } finally {
-      if (postHook != null) {
-        Pair<Table, Exception> result = Pair.of(t, ex);
-        postHook.accept(result);
-      }
-    }
+  public static Table getTable(IHMSHandler handler, GetTableRequest request) throws TException, IOException {
+    GetTableReq<GetTableRequest> internalRequest = new GetTableReq<>(request);
+    GetTableHandler<GetTableRequest, Table> getTableHandler =
+        AbstractRequestHandler.offer(handler, internalRequest);
+    List<Table> tables = getTableHandler.getResult().result();
+    return tables.getFirst();
   }
 }

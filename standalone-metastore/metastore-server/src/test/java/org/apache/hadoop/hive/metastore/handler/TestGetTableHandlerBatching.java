@@ -84,7 +84,7 @@ public class TestGetTableHandlerBatching {
     req.setTblNames(Arrays.asList("test_table_1", "test_table_2"));
     req.setTablesPattern("test_*");
 
-    GetTableHandler.getTables(null, handler, req, null);
+    GetTableHandler.getTables(handler, req);
 
     // --- verify ---
     // With BATCH_RETRIEVE_MAX=1, the while-loop must fire once per name.
